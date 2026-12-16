@@ -1,6 +1,3 @@
-[README.md](https://github.com/user-attachments/files/36421646/README.md)
-# 1.-campus-diet-ai-tool-51836-2.
-解决大学生食堂选餐纠结痛点。用户输入预算、忌口、口味偏好，AI Agent完成菜品智能推荐，支持标记已吃过菜品避免重复推荐。
 # 校园饮食智能推荐小工具「今天吃啥」
 
 > 人工智能课程 · 实践任务　|　2026 年 12 月

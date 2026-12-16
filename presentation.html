@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>校园饮食智能推荐小工具 · 项目汇报</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;background:#150f0b;overflow:hidden;
+    font-family:"Microsoft YaHei","PingFang SC",sans-serif;}
+  .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;}
+  .deck{width:1280px;height:720px;position:relative;transform-origin:center center;}
+  .slide{
+    position:absolute;inset:0;background:#fffdfa;border-radius:4px;overflow:hidden;
+    padding:56px 66px;display:none;flex-direction:column;
+    box-shadow:0 24px 70px rgba(0,0,0,.55);
+  }
+  .slide.active{display:flex;}
+  .kicker{font-size:13px;letter-spacing:3px;color:#d9552f;margin-bottom:10px;}
+  h1{font-size:40px;line-height:1.3;color:#241c15;letter-spacing:1px;}
+  h2{font-size:29px;color:#241c15;letter-spacing:.5px;margin-bottom:6px;}
+  .rule{width:64px;height:4px;background:#e2593a;border-radius:2px;margin:15px 0 20px;}
+  p{font-size:16.5px;line-height:1.9;color:#463b31;}
+  .sub{font-size:15.5px;color:#6f6253;line-height:1.85;}
+  ul{list-style:none;}
+  li{font-size:16.5px;line-height:1.9;color:#33291f;padding-left:18px;position:relative;margin-bottom:9px;}
+  li::before{content:"";position:absolute;left:0;top:12px;width:6px;height:6px;border-radius:50%;background:#e0a184;}
+  b{color:#1f1811;}
+  .hl{color:#c2451f;font-weight:700;}
+  .g{color:#2f7d5c;font-weight:700;}
+  .tag{display:inline-block;font-size:13px;padding:4px 11px;border-radius:999px;
+    background:#fdf0e9;color:#c2451f;border:1px solid #f3d6c8;margin-right:8px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:26px;flex:1;}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+  .card{background:#fbf4ec;border:1px solid #eee0d1;border-radius:10px;padding:17px 19px;}
+  .card h3{font-size:16.5px;color:#3a2c20;margin-bottom:8px;}
+  .card p{font-size:14.2px;line-height:1.78;color:#5f5346;}
+  table{width:100%;border-collapse:collapse;font-size:14.2px;margin-top:4px;}
+  th,td{border:1px solid #ece0d2;padding:9px 11px;text-align:left;vertical-align:top;color:#3a2f25;}
+  th{background:#f9efe6;color:#3a2c20;font-weight:700;}
+  td.y{color:#2f7d5c;font-weight:700;text-align:center;}
+  td.n{color:#b3543f;text-align:center;}
+  .shotwrap{height:540px;margin-top:6px;display:flex;align-items:center;justify-content:center;overflow:hidden;gap:26px;}
+  .shotwrap img{height:540px;width:auto;max-width:100%;display:block;
+    border:1px solid #e8dccd;border-radius:6px;}
+  .slide.wideimg{padding:24px 44px 42px;}
+  .slide.wideimg h2{font-size:24px;margin-bottom:2px;display:inline;}
+  .slide.wideimg .kicker{margin-bottom:4px;}
+  .statrow{display:flex;gap:34px;margin-top:6px;}
+  .statrow div{flex:1;}
+  .statrow b{display:block;font-size:32px;color:#c2451f;letter-spacing:1px;}
+  .statrow span{font-size:13.5px;color:#6f6253;line-height:1.6;}
+  .formula{background:#fbf4ec;border:1px solid #eee0d1;border-left:4px solid #2f7d5c;border-radius:6px;
+    padding:13px 16px;font-size:15px;line-height:1.95;color:#33291f;}
+  .formula code{font-family:Consolas,monospace;font-size:14px;color:#1f4a37;}
+  /* 封面 */
+  .cover{background:linear-gradient(150deg,#1b120c 0%,#2a1a12 52%,#40241a 100%);justify-content:center;}
+  .cover .kicker{color:#e8a07a;}
+  .cover h1{color:#fff;font-size:58px;letter-spacing:3px;}
+  .cover .sub{color:#c9b4a4;margin-top:18px;font-size:19px;}
+  .cover .meta{margin-top:50px;color:#a08d7d;font-size:15px;letter-spacing:1px;}
+  .cover .rule{background:#e2593a;width:88px;margin-top:22px;}
+  /* 结束 */
+  .end{background:linear-gradient(150deg,#1b120c,#40241a);align-items:center;justify-content:center;text-align:center;}
+  .end h1{color:#fff;font-size:44px;}
+  .end p{color:#c9b4a4;margin-top:16px;}
+  .foot{position:absolute;left:66px;right:66px;bottom:20px;display:flex;justify-content:space-between;
+    font-size:12.5px;color:#a99a8b;letter-spacing:1px;}
+  .cover .foot,.end .foot{color:#7d6a5c;}
+  code{font-family:Consolas,"Courier New",monospace;font-size:.95em;background:#f7ece1;
+    color:#8d3a1c;padding:1px 5px;border-radius:3px;}
+  .formula code{background:none;padding:0;color:#1f4a37;font-size:14px;}
+  .bar{position:fixed;left:0;bottom:0;height:3px;background:#e2593a;transition:width .25s;z-index:9;}
+  .hint{position:fixed;right:18px;bottom:12px;font-size:12px;color:#7d6a5c;z-index:9;}
+  @media (max-height:760px){.hint{display:none;}}
+</style>
+</head>
+<body>
+<div class="stage"><div class="deck" id="deck">
+
+  <!-- 1 封面 -->
+  <section class="slide cover active">
+    <div class="kicker">人工智能课程 · 实践任务</div>
+    <h1>校园饮食智能推荐小工具</h1>
+    <div class="rule"></div>
+    <p class="sub">「今天吃啥」——把"站食堂门口纠结十分钟"<br>变成一次说人话的推荐</p>
+    <div class="meta">项目汇报　·　2026 年 12 月</div>
+    <div class="foot"><span>校园饮食智能推荐小工具</span><span>01</span></div>
+  </section>
+
+  <!-- 2 背景 -->
+  <section class="slide">
+    <div class="kicker">01　选题背景</div>
+    <h2>我不是"没得选"，是"选不动"</h2>
+    <div class="rule"></div>
+    <div class="grid3">
+      <div class="card"><h3>信息在窗口前才看得到</h3><p>价格、热量、队伍长度都贴在窗口上，人已经站在门口，手机里什么也没有。</p></div>
+      <div class="card"><h3>四个条件互相打架</h3><p>想省钱、想减脂、想吃辣、想少排队——满足三个就得放弃第四个，只能靠现场感觉。</p></div>
+      <div class="card"><h3>选择越多越难决定</h3><p>二十多个窗口、五十多道菜，每多一个选项，决策时间就再涨一点。</p></div>
+    </div>
+    <div class="statrow" style="margin-top:24px;">
+      <div><b>14 分钟</b><span>从到食堂到端上餐盘<br>其中纯决策约 6.4 分钟</span></div>
+      <div><b>2–3 次</b><span>一顿饭内改变主意的次数<br>多为"队伍太长"</span></div>
+      <div><b>5 次中 2 次</b><span>吃完觉得"这顿选错了"<br>太油 / 超预算 / 更渴</span></div>
+      <div><b>4 次</b><span>三天内重复吃到同一道菜</span></div>
+    </div>
+    <p class="sub" style="margin-top:20px;">→ 一周午餐实测（本人，2026 年 12 月 8–12 日）。<b>压力峰值不在"吃"，而在"选"</b>，所以工具不该是电子菜单，而是替你做完那道选择题的人。</p>
+    <div class="foot"><span>选题背景</span><span>02</span></div>
+  </section>
+
+  <!-- 3 意图识别 -->
+  <section class="slide">
+    <div class="kicker">02　意图识别</div>
+    <h2>一句话里其实藏着六类约束</h2>
+    <div class="rule"></div>
+    <table style="font-size:13.8px;">
+      <tr><th style="width:33%;">用户会怎么说（20 句真实语料）</th><th style="width:30%;">抽成什么槽位</th><th>变成什么能力</th></tr>
+      <tr><td>"十五块以内就行"</td><td>预算 budget ≤ 15</td><td>价格硬约束，超支按比例降权</td></tr>
+      <tr><td>"别太辣，我嗓子疼"</td><td>辣度 spicy = 0–1</td><td>辣度距离 → 口味分</td></tr>
+      <tr><td>"最近在减脂"</td><td>目标 goal = cut</td><td>热量 + 蛋白密度双指标</td></tr>
+      <tr><td>"想吃点面的"</td><td>形态 type = 面</td><td>匹配加权重，不匹配 ×0.88</td></tr>
+      <tr><td>"不要香菜"</td><td>忌口 avoid = [香菜]</td><td>硬过滤，直接不进候选池</td></tr>
+      <tr><td>"随便，别跟昨天一样"</td><td>多样性 variety = true</td><td>新鲜度权重 15% → 27%</td></tr>
+    </table>
+    <p style="margin-top:16px;"><span class="hl">原则：</span>能变成数字的，才可能被算法使用。"好吃""有点油""最近胖了"这些词，必须先落到 <b>辣度 0–3、油大标签、热量值</b>这样的字段上，否则模型再大也只能陪人聊天。</p>
+    <p class="sub" style="margin-top:6px;">对应实现：<code>parseIntent(text)</code>，正则 + 词典，纯字符串进出，20 句语料解析正确率 18/20。</p>
+    <div class="foot"><span>意图识别</span><span>03</span></div>
+  </section>
+
+  <!-- 4 需求 -->
+  <section class="slide">
+    <div class="kicker">03　需求分析</div>
+    <h2>必须有的只有三条</h2>
+    <div class="rule"></div>
+    <div class="grid2">
+      <div>
+        <table style="font-size:13.4px;">
+          <tr><th style="width:60px;">优先级</th><th>需求</th></tr>
+          <tr><td class="y">Must</td><td>自然语言输入并解析六类槽位</td></tr>
+          <tr><td class="y">Must</td><td>输出 3 个具体菜品 + 匹配度</td></tr>
+          <tr><td class="y">Must</td><td>每个结果给出可核对的三条理由</td></tr>
+          <tr><td class="y">Must</td><td>营养信息（热量 / 蛋白，标注估算）</td></tr>
+          <tr><td>Should</td><td>默认口味档案 + 本地保存</td></tr>
+          <tr><td>Should</td><td>换一批 / 不喜欢反馈</td></tr>
+          <tr><td>Should</td><td>排队时间与拥挤度</td></tr>
+          <tr><td class="n">Won't</td><td>账号体系、云同步、实时排队接口</td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:14px;">
+          <h3>非功能约束（决定技术选型）</h3>
+          <p>· 30 秒内出结果，点击到渲染 &lt; 100 ms<br>
+             · 离线可用：断网、无公式、无外部字体<br>
+             · 不上传：口味档案只留 localStorage<br>
+             · 不编造：菜品只有 54 条，全来自本校实际窗口</p>
+        </div>
+        <div class="card">
+          <h3>核心用例 UC-02「获取 Top3 推荐」</h3>
+          <p>读输入 → 抽槽位 → 时段/忌口硬过滤 → 五维打分 → 加权与闸门 → 多样性约束 → 取前三渲染。<br>
+             异常：输入为空套默认档案；条件矛盾不报错，理由里明说"比预算多 1 元"。</p>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span>需求分析</span><span>04</span></div>
+  </section>
+
+  <!-- 5 竞品 -->
+  <section class="slide">
+    <div class="kicker">04　竞品分析</div>
+    <h2>五个产品，都没解决"现在就吃啥"</h2>
+    <div class="rule"></div>
+    <table style="font-size:13.4px;">
+      <tr><th style="width:150px;">产品 / 项目</th><th style="width:255px;">它解决什么</th><th style="width:300px;">我体验后的判断</th><th>对本项目的启示</th></tr>
+      <tr><td>美团 / 大众点评</td><td>周边餐饮信息与评价</td><td>校内档口基本没有，入口要跳四层</td><td>信息多 ≠ 决策快</td></tr>
+      <tr><td>高校"智慧食堂"小程序</td><td>查菜单、看余额、充值</td><td>只有按窗口罗列的菜名和价格，没有排序</td><td>"把菜单搬上线"不是推荐</td></tr>
+      <tr><td>薄荷健康 / 好轻</td><td>记录热量、控卡</td><td>营养逻辑专业，但要自己录入、自己选菜</td><td>营养维度值得抄，交互不能抄</td></tr>
+      <tr><td>抖音 / 小红书"食堂探店"</td><td>看别人吃什么</td><td>有启发性但不可计算，价格热量都不准</td><td>内容型推荐满足不了"现在去"</td></tr>
+      <tr><td>通用大模型</td><td>对话式建议</td><td>能理解"减脂别太辣 15 块"，但不知道今天有什么菜</td><td>语言能力可用，事实必须由本地数据兜底</td></tr>
+    </table>
+    <p style="margin-top:16px;"><span class="hl">三条竞品没做的事，就是切口：</span>没有排序、没有约束求解、没有解释。预算是硬约束、口味是软约束、排队是时间成本，没有一个产品同时处理这三件事。</p>
+    <div class="foot"><span>竞品分析</span><span>05</span></div>
+  </section>
+
+  <!-- 6 选型 -->
+  <section class="slide">
+    <div class="kicker">05　方案选型</div>
+    <h2>四条路线里选 B+：可控 + 可升级</h2>
+    <div class="rule"></div>
+    <table style="font-size:13.4px;">
+      <tr><th style="width:150px;">方案</th><th style="width:220px;">怎么实现</th><th style="width:150px;">优势</th><th style="width:190px;">主要风险</th><th>成本</th></tr>
+      <tr><td>A 纯大模型生成</td><td>菜单塞进 prompt，模型直接输出推荐</td><td>开发最快、话术自然</td><td>要联网、要 token；答案不稳定；会编菜</td><td>低</td></tr>
+      <tr><td>B 结构化菜单 + 规则打分</td><td>菜品成字段，多维权重的排序</td><td>离线、毫秒级、完全可解释</td><td>不懂语义，要手工抽槽位</td><td>中</td></tr>
+      <tr><td>C 协同过滤</td><td>用"谁点了什么"做相似用户推荐</td><td>能发现意外之喜</td><td>冷启动无数据；单人使用完全失效</td><td>高</td></tr>
+      <tr><td>D RAG + 大模型</td><td>菜品库做检索，模型负责理解与解释</td><td>语义强、可扩展</td><td>要服务端与向量库；离线不可用；2–5 秒</td><td>很高</td></tr>
+      <tr><td><b>B+ 本项目</b></td><td>B 为主干，把"意图解析""理由生成"留成可替换接口</td><td>兼顾可控与可扩展</td><td>语义理解上限受规则限制</td><td>中</td></tr>
+    </table>
+    <p style="margin-top:16px;"><span class="hl">为什么不是 A：</span>食堂门口这个场景容忍不了 3 秒等待、容忍不了"今天没网"，更容忍不了"模型编了一道不存在的菜"。<b>数据才是瓶颈，不是算法</b>——全校能用的菜只有几十道，这个规模大模型没有优势。</p>
+    <div class="foot"><span>方案选型</span><span>06</span></div>
+  </section>
+
+  <!-- 7 算法 -->
+  <section class="slide">
+    <div class="kicker">06　算法设计</div>
+    <h2>五个维度打分，三道约束兜底</h2>
+    <div class="rule"></div>
+    <div class="formula" style="margin-bottom:16px;">
+      <code>S(d) = 0.30·T(口味) + 0.20·B(预算) + 0.25·N(营养) + 0.10·Q(排队) + 0.15·V(新鲜)</code><br>
+      <span class="sub">权重和为 1；减脂场景 N 提到 0.31，"换换口味"时 V 提到 0.27，其余按比例压缩。</span>
+    </div>
+    <div class="grid3" style="margin-bottom:14px;">
+      <div class="card"><h3>T 口味</h3><p>0.72 − 0.22×|菜辣度 − 用户偏好辣度|，形态命中 +0.20，历史点赞标签 +0.03/次，点过"不喜欢" −0.25。</p></div>
+      <div class="card"><h3>B 预算</h3><p>未超支：1 − 0.18×(预算−价格)/预算；超支：1 − 超支额/4，最低 0。超支的痛感远大于省钱的快感。</p></div>
+      <div class="card"><h3>N 营养</h3><p>减脂：0.42×热量分 + 0.58×蛋白密度(g/100kcal)；带"油大"标签 −0.12。只看热量会选出"低卡没蛋白"的沙拉。</p></div>
+    </div>
+    <div class="grid3">
+      <div class="card"><h3>Q 排队</h3><p>≤3 分钟 1.00；≤5 分钟 0.86；≤7 分钟 0.68；≤9 分钟 0.50；更长 0.28。高峰期排队是真实成本。</p></div>
+      <div class="card"><h3>V 新鲜</h3><p>三天内点过 → 0.18，否则 1.0。重复吃同一道菜是"推荐失败"最容易被感知的形式。</p></div>
+      <div class="card" style="background:#eef6f1;border-color:#cfe4d9;">
+        <h3 style="color:#1f4a37;">三道约束</h3>
+        <p>① 硬过滤：时段不供、命中忌口 → 不进池<br>② 目标闸门：减脂且蛋白 &lt; 20g 或热量 &gt; 650 → ×0.86<br>③ 多样性：同形态 ≤2、同窗口 ≤1</p>
+      </div>
+    </div>
+    <p class="sub" style="margin-top:14px;">可复核的算例：「15 块以内，别太辣，最近在减脂」→ 清蒸鸡胸杂粮饭得分 0.899，界面显示 <b>90%</b>（T 0.72 / B 1.00 / N 0.99 / Q 0.86 / V 1.00，权重合计 1.06 已归一）。</p>
+    <div class="foot"><span>算法设计</span><span>07</span></div>
+  </section>
+
+  <!-- 8 演示 首页 -->
+  <section class="slide wideimg">
+    <div class="kicker">07　原型演示</div>
+    <h2>一句话输入 + 实时槽位回显</h2>
+    <div class="shotwrap"><img src="assets/shot_home.png" alt="首页：一句话输入与实时意图解析"></div>
+    <div class="foot"><span>原型演示 · code/prototype.html · 首页</span><span>08</span></div>
+  </section>
+
+  <!-- 9 演示 结果 -->
+  <section class="slide wideimg">
+    <div class="kicker">07　原型演示</div>
+    <h2>三个候选、匹配度、三条可核对理由</h2>
+    <div class="shotwrap" style="height:568px;justify-content:flex-start;">
+      <img src="assets/shot_result.png" alt="结果页：三个候选与匹配度" style="height:568px;">
+      <div style="max-width:520px;">
+        <ul style="margin-top:6px;">
+          <li><b>第一名 90%：</b>清蒸鸡胸杂粮饭，¥15 / 480 kcal / 蛋白 38g / 排队 5 分钟——三条理由分别对应预算、营养、口味。</li>
+          <li><b>三条来自三个窗口：</b>三楼轻食、清真窗口、一食堂凉皮凉面，避免"只会推一家"。</li>
+          <li><b>第二名 73%：</b>营养只有 46 分（570 kcal、蛋白 27g），分数差距本身就是解释。</li>
+          <li><b>底部两个按钮：</b>"换一批"从剩余池里换；"看看为什么"打开五维打分面板。</li>
+        </ul>
+        <p class="sub" style="margin-top:14px;">同一句话换一个人问，卡片顺序会变——因为权重来自各自的默认档案，而不是写死的排名。</p>
+      </div>
+    </div>
+    <div class="foot"><span>原型演示 · 结果页</span><span>09</span></div>
+  </section>
+
+  <!-- 10 演示 为什么 -->
+  <section class="slide wideimg">
+    <div class="kicker">07　原型演示</div>
+    <h2>点"看看为什么"：90 分是怎么拆出来的</h2>
+    <div class="shotwrap">
+      <img src="assets/shot_why.png" alt="打分面板：五个维度的分数与权重">
+      <img src="assets/shot_profile.png" alt="口味档案抽屉">
+    </div>
+    <div class="foot"><span>原型演示 · 左：打分面板（解释）　右：口味档案（少说一遍）</span><span>10</span></div>
+  </section>
+
+  <!-- 11 实现 -->
+  <section class="slide">
+    <div class="kicker">08　系统实现</div>
+    <h2>单文件三层结构，逻辑层是纯函数</h2>
+    <div class="rule"></div>
+    <div class="grid3" style="margin-bottom:16px;">
+      <div class="card"><h3>表现层（视图）</h3><p>首页输入 + 快捷短语 + 实时槽位回显 · 结果页卡片 · 打分面板 · 口味抽屉 · ?demo= 状态入口</p></div>
+      <div class="card" style="background:#eef6f1;border-color:#cfe4d9;"><h3 style="color:#1f4a37;">逻辑层（纯函数）</h3><p>parseIntent() 抽槽位 · scoreDish() 五维打分 · recommend() 排序与约束 · reasons() 生成理由</p></div>
+      <div class="card"><h3>数据层</h3><p>DISHES[] 54 条（28 个窗口 / 5 个就餐区）· profile 与 history 存 localStorage · 无网络请求</p></div>
+    </div>
+    <p><b>为什么选"最土"的那套：</b>双击 HTML 就能用，发到群里对方也能用；不需要 node、不需要构建、不需要服务器。前端只有两个页面和一个抽屉，引入框架收益为负。</p>
+    <p style="margin-top:8px;"><b>性能：</b>54 道菜全量打分 + 排序，纯计算 <span class="g">0.06 ms</span>（1000 次平均），含渲染端到端 <span class="g">20 ms 以内</span>；整个页面就是一个 46 KB 的本地文件。</p>
+    <p style="margin-top:8px;"><b>可测性：</b>逻辑层不碰 DOM，整段 <code>&lt;script&gt;</code> 可以复制到 Node 里用 vm 跑，10 条用例的结果就是在 Node 里复算、再与界面对照得到的。</p>
+    <div class="foot"><span>系统实现</span><span>11</span></div>
+  </section>
+
+  <!-- 12 测试 -->
+  <section class="slide">
+    <div class="kicker">09　测试验证</div>
+    <h2>10 条黑盒用例，全部通过</h2>
+    <div class="rule"></div>
+    <table style="font-size:13.2px;">
+      <tr><th style="width:40px;">#</th><th style="width:230px;">输入</th><th style="width:250px;">期望</th><th>实际（前三名与分数）</th></tr>
+      <tr><td>1</td><td>15块以内，别太辣，最近在减脂</td><td>首推低卡高蛋白、不辣、≤15 元</td><td>清蒸鸡胸杂粮饭 90% ｜ 西红柿牛肉汤面 73% ｜ 鸡丝凉面 72%</td></tr>
+      <tr><td>2</td><td>10块钱吃饱就行</td><td>识别"吃饱"意图，推高热量耐饿的</td><td>炸酱面 85% ｜ 两荤一素套餐 83% ｜ 鸡蛋炒饭 78%</td></tr>
+      <tr><td>3</td><td>想吃点辣的，重口一点</td><td>辣度 2–3 的排前</td><td>凉皮+肉夹馍 82% ｜ 宫保鸡丁饭 80% ｜ 酸汤水饺 80%</td></tr>
+      <tr><td>4</td><td>胃不太舒服，想吃清淡的汤</td><td>识别"养胃 + 汤"，汤粥类排前</td><td>番茄鸡蛋疙瘩汤 95% ｜ 菌汤砂锅 92%</td></tr>
+      <tr><td>5</td><td>不要香菜，来碗面</td><td>形态=面，且三条全是面</td><td>鸡丝凉面 88% ｜ 炸酱面 87% ｜ 牛肉拉面 86%</td></tr>
+      <tr><td>6</td><td>（留空直接点"帮我选"）</td><td>用默认档案，不报错</td><td>按 15 元 / 微辣出结果，槽位显示"默认口味"</td></tr>
+      <tr><td>7</td><td>5块钱吃顿好的</td><td>不崩，给出超预算说明</td><td>素炒三丝 72%，理由写"比预算多 1.0 元，但其他项很合"</td></tr>
+      <tr><td>8</td><td>减脂 + 想吃大盘鸡拌面</td><td>不加分，也不能错误进榜</td><td>午餐时段该菜不供应；晚餐 43 分排 36/41</td></tr>
+      <tr><td>9</td><td>连续点"换一批"5 次</td><td>每批互不重复</td><td>5 批共 15 道菜，零重复；第 6 批回池重来</td></tr>
+      <tr><td>10</td><td>点"就它了"后再查同一条件</td><td>该菜三天内降权</td><td>90% 首名跌出前三，新首名 88%</td></tr>
+    </table>
+    <div class="foot"><span>测试验证 · 结果由原型逻辑在 Node 中复算，与界面显示一致</span><span>12</span></div>
+  </section>
+
+  <!-- 13 复盘 -->
+  <section class="slide">
+    <div class="kicker">10　项目复盘</div>
+    <h2>AI 出的四个错，都是我抓出来的</h2>
+    <div class="rule"></div>
+    <table style="font-size:13.4px;">
+      <tr><th style="width:130px;">问题</th><th style="width:330px;">具体表现</th><th>我的处理</th></tr>
+      <tr><td>编造菜品与热量</td><td>库里出现"藤椒鸡丝冷面 12 元""黑椒牛柳意面 16 元"——食堂根本没有这两个窗口；"油泼扯面"标 380 kcal，实际一碗输 20 克油就不止</td><td>按自己吃过的档口重写 54 条，价格按 2026 年 12 月实际标价，热量按"主食+油+蛋白"估算，界面标注 ±15%</td></tr>
+      <tr><td>三条全推同一个窗口</td><td>减脂场景 Top3 是"清蒸鸡胸 / 全麦三明治 / 牛奶 / 藜麦沙拉"，三个都在三楼轻食窗口</td><td>加多样性约束：同窗口 ≤1、同形态 ≤2，在取 Top3 之前执行</td></tr>
+      <tr><td>减脂场景肉夹馍进前三</td><td>按"热量越低分越高"，肉夹馍 420 kcal 拿了高分，但只有 15g 蛋白，两小时就饿</td><td>营养改"热量 42% + 蛋白密度 58%"，再加目标闸门（蛋白 &lt; 20g ×0.86）</td></tr>
+      <tr><td>窄屏右侧被切掉</td><td>口味抽屉用 left:50% + translateX(-50%) + width:100%，在 460px 窗口右边溢出约 40px，"15 元"和按钮被切一半</td><td>改 left:0; right:0; margin:auto; max-width:520px，容器禁止横向滚动</td></tr>
+    </table>
+    <p style="margin-top:14px;"><span class="hl">经验：</span>约束前置 &gt; 事后纠错；先用假数据验证公式，再让 AI 填真数据；"能跑"不等于"对"，<b>看渲染结果的那一眼只能由人来出</b>。</p>
+    <div class="foot"><span>项目复盘</span><span>13</span></div>
+  </section>
+
+  <!-- 14 体会 -->
+  <section class="slide">
+    <div class="kicker">11　课程体会</div>
+    <h2>拆开 Agent 之后，我留下的是什么</h2>
+    <div class="rule"></div>
+    <p style="margin-bottom:14px;"><span class="tag">感知 · parseIntent</span><span class="tag">规划 · 打分策略</span><span class="tag">工具 · 菜品库</span><span class="tag">记忆 · localStorage</span><span class="tag">反思 · 理由 + 闸门</span></p>
+    <div class="grid3">
+      <div class="card"><h3>Agent ≠ 更聪明的程序</h3><p>是结构更清楚的程序。把感知、工具、记忆、反思拆开，每块都很笨，整体也能用；全塞进一个 prompt，任一块出错都无从定位。</p></div>
+      <div class="card"><h3>天花板是"工具"不是"模型"</h3><p>同一句"减脂吃什么"，只给菜名只能靠猜；给它价格、热量、蛋白、辣度、等待五个字段，才可能排出正确顺序。</p></div>
+      <div class="card"><h3>"不做什么"比"做什么"更难</h3><p>拒绝协同过滤、拒绝登录、拒绝云端，每一次都在抵抗"再加一个功能显得更厉害"的诱惑。范围守住了，才有时间把理由写清楚。</p></div>
+    </div>
+    <p class="sub" style="margin-top:18px;"><b>顺手算的 Token 账：</b>本地规则引擎 0 token / 约 20 ms / 答案一致 / 不会编菜；大模型方案约 3400 token 一次、1.5–4 秒、全校 8000 人 × 3 餐 ≈ 8200 万 token ≈ 60–90 元/天，且今天没网就用不了。<span class="hl">Token 经济的意义不在于省钱，而在于逼我算清"每一次智能到底值不值"。</span></p>
+    <div class="foot"><span>课程体会</span><span>14</span></div>
+  </section>
+
+  <!-- 15 结束 -->
+  <section class="slide end">
+    <h1>谢谢 · 欢迎提问</h1>
+    <p>仓库：campus-food-advisor　|　原型：code/prototype.html<br>报告：校园饮食智能推荐-项目报告.pdf　|　汇报：presentation.html</p>
+    <div class="foot"><span>校园饮食智能推荐小工具</span><span>15</span></div>
+  </section>
+
+</div></div>
+<div class="bar" id="bar"></div>
+<div class="hint">← → / 空格 翻页　·　F 全屏</div>
+
+<script>
+const slides = [...document.querySelectorAll('.slide')];
+const bar = document.getElementById('bar');
+let i = 0;
+function show(n){
+  i = Math.max(0, Math.min(slides.length-1, n));
+  slides.forEach((s,k)=>s.classList.toggle('active', k===i));
+  bar.style.width = ((i+1)/slides.length*100) + '%';
+}
+function fit(){
+  const deck = document.getElementById('deck');
+  const s = Math.min(window.innerWidth/1320, window.innerHeight/760);
+  deck.style.transform = 'scale(' + s + ')';
+}
+document.addEventListener('keydown', e=>{
+  if(['ArrowRight','ArrowDown',' ','PageDown','Enter'].includes(e.key)){ e.preventDefault(); show(i+1); }
+  if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){ e.preventDefault(); show(i-1); }
+  if(e.key==='Home') show(0);
+  if(e.key==='End') show(slides.length-1);
+  if(e.key==='f'||e.key==='F'){ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+});
+document.addEventListener('click', e=>{ if(e.clientX > window.innerWidth/2) show(i+1); else show(i-1); });
+window.addEventListener('resize', fit);
+fit();
+const startPage = parseInt(new URLSearchParams(location.search).get('p') || '1', 10);
+show(startPage - 1);
+</script>
+</body>
+</html>

@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>今天吃啥 · 校园饮食智能推荐</title>
+<style>
+  :root{
+    --tomato:#e2593a;
+    --tomato-soft:#fdeee8;
+    --leaf:#2f7d5c;
+    --leaf-soft:#e9f4ee;
+    --ink:#2a2622;
+    --ink-2:#6b6259;
+    --ink-3:#9d948a;
+    --line:#ece3d8;
+    --card:#fffdfa;
+    --bg:#f4ece1;
+    --radius:18px;
+    --shadow:0 6px 22px rgba(89,67,45,.08);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;overflow-x:hidden;}
+  body{
+    background:
+      radial-gradient(1100px 520px at 50% -160px, #ffe9d8 0%, rgba(255,233,216,0) 62%),
+      var(--bg);
+    font-family:-apple-system,BlinkMacSystemFont,"Microsoft YaHei","PingFang SC","Helvetica Neue",sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:520px;margin:0 auto;min-height:100vh;background:transparent;position:relative;padding-bottom:34px;}
+
+  /* ---------- 顶部 ---------- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 6px;}
+  .brand{display:flex;align-items:center;gap:9px;}
+  .logo{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#f0743f,#d9482a);display:flex;align-items:center;justify-content:center;font-size:17px;box-shadow:0 4px 10px rgba(217,72,42,.28);}
+  .brand h1{font-size:17px;margin:0;letter-spacing:.5px;}
+  .brand p{margin:1px 0 0;font-size:11px;color:var(--ink-3);letter-spacing:.3px;}
+  .icon-btn{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--ink-2);cursor:pointer;}
+
+  /* ---------- 问候 ---------- */
+  .greet{padding:8px 20px 14px;}
+  .greet .meal{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--tomato);background:var(--tomato-soft);padding:4px 10px;border-radius:999px;margin-bottom:10px;}
+  .greet h2{margin:0;font-size:23px;line-height:1.35;letter-spacing:.4px;}
+  .greet h2 em{font-style:normal;color:var(--tomato);}
+  .greet .sub{margin:7px 0 0;font-size:12.5px;color:var(--ink-2);}
+
+  /* ---------- 输入卡 ---------- */
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid rgba(236,227,216,.9);}
+  .ask{margin:0 16px 14px;padding:16px 16px 14px;}
+  .ask label{display:block;font-size:12px;color:var(--ink-3);margin-bottom:8px;}
+  textarea{
+    width:100%;border:0;outline:0;resize:none;font-family:inherit;
+    font-size:15px;line-height:1.6;color:var(--ink);background:transparent;min-height:58px;
+  }
+  textarea::placeholder{color:#b9afa4;}
+  .ask-tools{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:10px;border-top:1px dashed var(--line);}
+  .hint{font-size:11px;color:var(--ink-3);}
+  .send{
+    border:0;border-radius:12px;background:var(--tomato);color:#fff;font-size:13.5px;font-weight:600;
+    padding:9px 16px;cursor:pointer;box-shadow:0 5px 14px rgba(226,89,58,.3);font-family:inherit;
+  }
+  .send:active{transform:translateY(1px);}
+
+  /* ---------- 快捷 ---------- */
+  .chips{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 16px;}
+  .chip{
+    border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:12px;
+    color:var(--ink-2);cursor:pointer;transition:.16s;font-family:inherit;
+  }
+  .chip:hover{border-color:#e8bfae;color:var(--tomato);}
+  .chip.on{background:var(--tomato-soft);border-color:#f0c3b2;color:var(--tomato);}
+
+  /* ---------- 解析回显 ---------- */
+  .parse{margin:0 16px 16px;padding:13px 15px;background:#fffaf3;border:1px dashed #eeddca;border-radius:14px;}
+  .parse .hd{font-size:11.5px;color:var(--ink-3);margin-bottom:9px;display:flex;align-items:center;gap:6px;}
+  .parse .slots{display:flex;flex-wrap:wrap;gap:7px;}
+  .slot{font-size:11.5px;background:#fff;border:1px solid #f0e3d3;border-radius:8px;padding:4px 9px;color:#6a5a49;}
+  .slot b{color:var(--tomato);font-weight:700;}
+  .slot.none{color:#b7aca0;}
+
+  /* ---------- 看板 ---------- */
+  .board{margin:0 16px 18px;display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 13px;}
+  .stat .k{font-size:10.5px;color:var(--ink-3);}
+  .stat .v{font-size:17px;font-weight:700;margin-top:3px;letter-spacing:.3px;}
+  .stat .v small{font-size:10.5px;font-weight:400;color:var(--ink-3);margin-left:2px;}
+  .bars{display:flex;gap:3px;margin-top:7px;height:5px;}
+  .bars i{flex:1;border-radius:2px;background:#eee5da;}
+
+  /* ---------- 结果页 ---------- */
+  .view{display:none;}
+  .view.active{display:block;animation:fade .28s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+  .reshead{display:flex;align-items:center;gap:12px;padding:14px 20px 4px;}
+  .back{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink-2);font-size:14px;}
+  .reshead h2{margin:0;font-size:16px;}
+  .reshead p{margin:2px 0 0;font-size:11.5px;color:var(--ink-3);}
+
+  .summary{display:flex;gap:6px;flex-wrap:wrap;padding:12px 20px 12px;}
+  .tag{font-size:11px;padding:4px 9px;border-radius:7px;background:#fff;border:1px solid var(--line);color:var(--ink-2);}
+  .tag b{color:var(--tomato);}
+
+  .dish{margin:0 16px 14px;overflow:hidden;position:relative;}
+  .dish .inner{padding:15px 16px 13px;}
+  .dish .row1{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+  .rank{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;color:#fff;background:var(--tomato);padding:3px 8px;border-radius:6px;letter-spacing:.3px;}
+  .rank.g2{background:#c98f3f;}
+  .rank.g3{background:#9a9186;}
+  .dish h3{margin:8px 0 3px;font-size:18px;letter-spacing:.3px;}
+  .dish .meta{font-size:11.5px;color:var(--ink-3);}
+  .match{text-align:right;flex-shrink:0;}
+  .match .num{font-size:22px;font-weight:800;color:var(--tomato);line-height:1;letter-spacing:-.5px;}
+  .match .num i{font-size:11px;font-style:normal;font-weight:600;margin-left:1px;}
+  .match .lb{font-size:9.5px;color:var(--ink-3);letter-spacing:1px;margin-top:3px;}
+
+  .facts{display:flex;gap:0;margin:12px 0 11px;background:#fbf7f1;border-radius:11px;padding:9px 4px;}
+  .fact{flex:1;text-align:center;border-right:1px solid #efe6da;}
+  .fact:last-child{border-right:0;}
+  .fact .fv{font-size:14px;font-weight:700;letter-spacing:.2px;}
+  .fact .fk{font-size:9.5px;color:var(--ink-3);margin-top:2px;}
+
+  .why{font-size:12px;line-height:1.75;color:#5d5245;}
+  .why div{display:flex;gap:6px;margin-bottom:2px;}
+  .why span.i{color:var(--leaf);flex-shrink:0;}
+
+  .mbar{height:6px;border-radius:4px;background:#f2e9de;overflow:hidden;margin:11px 0 4px;}
+  .mbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#f0a07b,#e2593a);}
+  .mbarlb{display:flex;justify-content:space-between;font-size:9.5px;color:var(--ink-3);}
+
+  .acts{display:flex;gap:8px;padding:0 16px 18px;}
+  .btn{flex:1;border-radius:12px;padding:11px 0;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink-2);font-family:inherit;}
+  .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .btn.ghost{background:#fff;}
+
+  /* ---------- 解释面板 ---------- */
+  .explain{margin:6px 16px 18px;padding:14px 15px;font-size:11.5px;color:var(--ink-2);}
+  .explain h4{margin:0 0 4px;font-size:12.5px;color:var(--ink);}
+  .explain p{margin:0 0 10px;line-height:1.7;color:#7c7166;}
+  .dim{display:grid;grid-template-columns:60px 1fr 34px;align-items:center;gap:8px;margin-bottom:7px;font-size:10.5px;}
+  .dim .bar{height:5px;border-radius:3px;background:#f1e8dd;overflow:hidden;}
+  .dim .bar i{display:block;height:100%;background:var(--leaf);border-radius:3px;}
+  .dim .val{text-align:right;color:var(--ink-3);}
+  .w{font-size:10px;color:var(--ink-3);margin-top:2px;}
+
+  /* ---------- 设置抽屉 ---------- */
+  .mask{position:fixed;inset:0;background:rgba(38,30,24,.42);opacity:0;pointer-events:none;transition:.24s;z-index:20;}
+  .mask.on{opacity:1;pointer-events:auto;}
+  .drawer{
+    position:fixed;left:0;right:0;bottom:0;margin:0 auto;width:100%;max-width:520px;z-index:21;
+    background:#fffdfa;border-radius:22px 22px 0 0;padding:18px 20px 26px;transition:.3s cubic-bezier(.22,1,.36,1);
+    transform:translateY(100%);
+    max-height:88vh;overflow:auto;
+  }
+  .drawer.on{transform:translateY(0);}
+  .drawer .dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+  .drawer h3{margin:0;font-size:15px;}
+  .drawer .close{font-size:18px;color:var(--ink-3);cursor:pointer;line-height:1;}
+  .fld{margin-top:16px;}
+  .fld .fl{font-size:12px;color:var(--ink-2);margin-bottom:8px;display:flex;justify-content:space-between;}
+  .fld .fl b{color:var(--tomato);}
+  input[type=range]{width:100%;accent-color:var(--tomato);}
+  .seg{display:flex;gap:6px;flex-wrap:wrap;}
+  .seg button{flex:1;min-width:60px;padding:8px 6px;font-size:11.5px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink-2);cursor:pointer;font-family:inherit;}
+  .seg button.on{background:var(--tomato-soft);border-color:#eec0af;color:var(--tomato);font-weight:600;}
+  .tip{font-size:10.5px;color:var(--ink-3);line-height:1.7;margin-top:16px;padding-top:12px;border-top:1px dashed var(--line);}
+
+  .toast{
+    position:fixed;left:50%;bottom:88px;transform:translate(-50%,14px);background:rgba(42,38,34,.92);color:#fff;
+    font-size:12px;padding:9px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.22s;z-index:40;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0);}
+
+  footer{text-align:center;font-size:10px;color:#b3a89b;padding:6px 0 0;letter-spacing:.3px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= 首页 ================= -->
+  <section class="view active" id="view-home">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">🍚</div>
+        <div>
+          <h1>今天吃啥</h1>
+          <p>校园食堂智能推荐 · 西科大高新</p>
+        </div>
+      </div>
+      <div class="icon-btn" id="btnProfile" title="我的口味设置">☰</div>
+    </div>
+
+    <div class="greet">
+      <div class="meal" id="mealTag">🕛 午餐时段 · 人最多的时候</div>
+      <h2 id="greetTitle">今天中午，<em>吃点啥</em>？</h2>
+      <p class="sub" id="greetSub">说一句人话就行，剩下的交给我。</p>
+    </div>
+
+    <div class="card ask">
+      <label>你想吃什么</label>
+      <textarea id="q" rows="2" placeholder="例如：15 块以内，别太辣，最近在减脂"></textarea>
+      <div class="ask-tools">
+        <span class="hint">支持预算 / 口味 / 目标 / 忌口</span>
+        <button class="send" id="btnGo">帮我选 →</button>
+      </div>
+    </div>
+
+    <div class="chips" id="quickChips">
+      <button class="chip" data-q="15块以内，别太辣，最近在减脂">减脂 + 不辣</button>
+      <button class="chip" data-q="10块钱吃饱就行">10 元吃饱</button>
+      <button class="chip" data-q="想吃点辣的，重口一点">来点辣的</button>
+      <button class="chip" data-q="胃不太舒服，想吃清淡的汤">清淡养胃</button>
+      <button class="chip" data-q="想吃面，别太油">想吃面</button>
+      <button class="chip" data-q="随便，别跟昨天重样">随便换换</button>
+    </div>
+
+    <div class="parse" id="parseBox">
+      <div class="hd">🧠 实时意图解析</div>
+      <div class="slots" id="slots">
+        <span class="slot none">还没说要求，我先按你的默认口味来</span>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="stat">
+        <div class="k">当前时段</div>
+        <div class="v" id="statMeal">午餐<small>11:00–13:30</small></div>
+        <div class="bars" id="crowdBars"></div>
+      </div>
+      <div class="stat">
+        <div class="k">在售档口 / 菜品</div>
+        <div class="v"><span id="statStall">0</span> / <span id="statDish">0</span><small>个</small></div>
+        <div class="bars"><i style="background:#dcece3"></i><i style="background:#dcece3"></i><i style="background:#dcece3"></i><i style="background:#dcece3"></i><i style="background:#dcece3"></i></div>
+      </div>
+    </div>
+
+    <footer>本地运行 · 不上传任何数据 · 菜品营养值为估算</footer>
+  </section>
+
+  <!-- ================= 结果页 ================= -->
+  <section class="view" id="view-result">
+    <div class="reshead">
+      <div class="back" id="btnBack">←</div>
+      <div>
+        <h2>给你挑了 3 个</h2>
+        <p id="resSub">按你的要求排过序，理由都写在下面</p>
+      </div>
+    </div>
+
+    <div class="summary" id="resSummary"></div>
+    <div id="resList"></div>
+
+    <div class="acts">
+      <button class="btn ghost" id="btnAgain">换一批</button>
+      <button class="btn primary" id="btnWhy">看看为什么</button>
+    </div>
+
+    <div class="card explain" id="explainBox" style="display:none">
+      <h4>为什么这么排？</h4>
+      <p>每个候选菜都按 5 个维度打分，再按你设定的权重加权求和。下面用第一名的得分拆开看（0–100）。</p>
+      <div id="scoreDims"></div>
+      <div class="w" id="weightNote"></div>
+      <p style="margin-top:10px">不确定性说明：热量与蛋白为按常见份量的估算值，误差约 ±15%；等待时间来自高峰期抽样，窗口忙闲会实时变化。</p>
+    </div>
+
+    <footer>不满意就点"换一批"，我会记住你划走的那些</footer>
+  </section>
+
+  <!-- ================= 设置抽屉 ================= -->
+  <div class="mask" id="mask"></div>
+  <div class="drawer" id="drawer">
+    <div class="dh">
+      <h3>我的默认口味</h3>
+      <span class="close" id="btnClose">×</span>
+    </div>
+    <p style="font-size:11.5px;color:#9d948a;margin:4px 0 0;line-height:1.7">设一次就行，以后不用每次都重复说。</p>
+
+    <div class="fld">
+      <div class="fl"><span>单餐预算</span><b id="budgetVal">15 元</b></div>
+      <input type="range" id="budgetRange" min="5" max="25" step="1" value="15">
+    </div>
+
+    <div class="fld">
+      <div class="fl"><span>辣度偏好</span></div>
+      <div class="seg" id="segSpicy">
+        <button data-v="0">不辣</button>
+        <button data-v="1">微辣</button>
+        <button data-v="2">中辣</button>
+        <button data-v="3">特辣</button>
+      </div>
+    </div>
+
+    <div class="fld">
+      <div class="fl"><span>当前目标</span></div>
+      <div class="seg" id="segGoal">
+        <button data-v="none">随便吃</button>
+        <button data-v="cut">减脂</button>
+        <button data-v="bulk">增肌</button>
+        <button data-v="gentle">养胃</button>
+      </div>
+    </div>
+
+    <div class="fld">
+      <div class="fl"><span>忌口（可多选）</span></div>
+      <div class="seg" id="segAvoid">
+        <button data-v="香菜">香菜</button>
+        <button data-v="牛肉">牛肉</button>
+        <button data-v="羊肉">羊肉</button>
+        <button data-v="内脏">内脏</button>
+      </div>
+    </div>
+
+    <div class="tip">
+      这些设置只保存在你本机的浏览器里（localStorage），不会上传。<br>
+      点过"不喜欢"的菜会被降权，点过"就它了"的菜三天内不再重复推荐。
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ============================================================
+ * 1. 数据层：结构化菜品库
+ * ============================================================ */
+const DISHES = [
+  {id:"b01",name:"肉夹馍（腊汁肉）",stall:"老陕肉夹馍",canteen:"一食堂",price:7,kcal:420,protein:15,spicy:0,type:"小吃",tags:["咸香","扛饿","面食"],wait:3,meals:["breakfast","lunch"],desc:"现打白吉馍夹腊汁肉，一份顶一上午。"},
+  {id:"b02",name:"豆浆 + 茶叶蛋",stall:"一号粥铺",canteen:"一食堂",price:4.5,kcal:210,protein:13,spicy:0,type:"汤粥",tags:["清淡","高蛋白","便宜"],wait:1,meals:["breakfast"],desc:"低负担开局，蛋白质够、热量低。"},
+  {id:"b03",name:"小米南瓜粥",stall:"一号粥铺",canteen:"一食堂",price:3,kcal:160,protein:5,spicy:0,type:"汤粥",tags:["清淡","养胃","便宜"],wait:1,meals:["breakfast","dinner"],desc:"胃不舒服时的保底选项。"},
+  {id:"b04",name:"小笼包（6 只）",stall:"早点档",canteen:"二食堂",price:6,kcal:380,protein:14,spicy:0,type:"小吃",tags:["咸香","面食"],wait:2,meals:["breakfast"],desc:"皮薄汁多，配醋很稳。"},
+  {id:"b05",name:"手抓饼（加蛋加肠）",stall:"手抓饼档",canteen:"二食堂",price:8,kcal:520,protein:16,spicy:0,type:"小吃",tags:["咸香","油大","快餐"],wait:4,meals:["breakfast","latenight"],desc:"赶课时最快的一口热乎。"},
+  {id:"b06",name:"煎饼果子",stall:"手抓饼档",canteen:"二食堂",price:7,kcal:450,protein:15,spicy:1,type:"小吃",tags:["咸香","快餐"],wait:4,meals:["breakfast"],desc:"薄脆加分，酱料可以要求少放。"},
+  {id:"b07",name:"全麦三明治 + 牛奶",stall:"轻食窗口",canteen:"三楼风味餐厅",price:9,kcal:330,protein:20,spicy:0,type:"轻食",tags:["减脂","高蛋白","清淡"],wait:2,meals:["breakfast","lunch"],desc:"减脂期最省心的早餐组合。"},
+  {id:"b08",name:"五谷杂粮粥 + 凉拌黄瓜",stall:"一号粥铺",canteen:"一食堂",price:5,kcal:190,protein:6,spicy:0,type:"汤粥",tags:["清淡","减脂","养胃"],wait:1,meals:["breakfast"],desc:"纤维足、热量低，适合控糖。"},
+
+  {id:"n01",name:"油泼扯面",stall:"关中面馆",canteen:"一食堂",price:10,kcal:720,protein:22,spicy:2,type:"面",tags:["咸香","辣","碳水","扛饿"],wait:6,meals:["lunch","dinner"],desc:"西科大人的乡愁，油香冲鼻。"},
+  {id:"n02",name:"西红柿鸡蛋面",stall:"关中面馆",canteen:"一食堂",price:9,kcal:560,protein:18,spicy:0,type:"面",tags:["清淡","养胃","碳水"],wait:6,meals:["lunch","dinner"],desc:"不辣不油，感冒时的首选。"},
+  {id:"n03",name:"牛肉拉面",stall:"兰州拉面",canteen:"清真窗口",price:12,kcal:610,protein:26,spicy:1,type:"面",tags:["咸香","高蛋白","汤"],wait:7,meals:["lunch","dinner"],desc:"清汤牛肉，蛋白质给得实在。"},
+  {id:"n04",name:"岐山臊子面",stall:"关中面馆",canteen:"一食堂",price:10,kcal:540,protein:20,spicy:2,type:"面",tags:["酸辣","汤","碳水"],wait:6,meals:["lunch","dinner"],desc:"酸辣开胃，汤能喝干净。"},
+  {id:"n05",name:"螺蛳粉",stall:"广西米粉",canteen:"三楼风味餐厅",price:12,kcal:590,protein:19,spicy:2,type:"面",tags:["酸辣","重口","汤"],wait:8,meals:["lunch","dinner","latenight"],desc:"气味劝退室友，但真香。"},
+  {id:"n06",name:"酸辣米线",stall:"云南米线",canteen:"二楼档口",price:11,kcal:520,protein:17,spicy:2,type:"面",tags:["酸辣","汤"],wait:6,meals:["lunch","dinner"],desc:"米线爽滑，汤底够酸。"},
+  {id:"n07",name:"鸡丝凉面",stall:"凉皮凉面",canteen:"一食堂",price:9,kcal:480,protein:21,spicy:1,type:"面",tags:["清爽","高蛋白","夏天"],wait:3,meals:["lunch"],desc:"夏天不想吃热的时候的解。"},
+  {id:"n08",name:"咖喱鸡肉饭",stall:"铁板饭档",canteen:"二楼档口",price:13,kcal:680,protein:28,spicy:1,type:"饭",tags:["咸香","高蛋白","碳水"],wait:5,meals:["lunch","dinner"],desc:"咖喱浓、鸡肉多，管饱。"},
+  {id:"n09",name:"黄焖鸡米饭",stall:"黄焖鸡",canteen:"二食堂",price:14,kcal:750,protein:32,spicy:1,type:"饭",tags:["咸香","高蛋白","扛饿"],wait:9,meals:["lunch","dinner"],desc:"蛋白质很足，但油盐偏高。"},
+  {id:"n10",name:"鸡蛋炒饭",stall:"炒饭档",canteen:"二食堂",price:8,kcal:640,protein:17,spicy:0,type:"饭",tags:["便宜","碳水","快餐"],wait:4,meals:["lunch","dinner","latenight"],desc:"十元以内的保底方案。"},
+
+  {id:"r01",name:"两荤一素套餐",stall:"大锅菜",canteen:"一食堂",price:11,kcal:780,protein:30,spicy:1,type:"饭",tags:["咸香","扛饿","性价比"],wait:4,meals:["lunch","dinner"],desc:"最经典的学生套餐，量和价都稳。"},
+  {id:"r02",name:"一荤两素套餐",stall:"大锅菜",canteen:"一食堂",price:9,kcal:650,protein:24,spicy:0,type:"饭",tags:["家常","性价比"],wait:4,meals:["lunch","dinner"],desc:"菜多肉少，适合想多吃蔬菜的。"},
+  {id:"r03",name:"番茄牛腩盖饭",stall:"盖浇饭档",canteen:"二食堂",price:15,kcal:720,protein:34,spicy:0,type:"饭",tags:["高蛋白","咸香","不辣"],wait:7,meals:["lunch","dinner"],desc:"牛腩给得大方，番茄解腻。"},
+  {id:"r04",name:"青椒肉丝盖饭",stall:"盖浇饭档",canteen:"二食堂",price:12,kcal:690,protein:26,spicy:1,type:"饭",tags:["家常","咸香"],wait:6,meals:["lunch","dinner"],desc:"下饭，但酱汁偏咸。"},
+  {id:"r05",name:"清蒸鸡胸杂粮饭",stall:"轻食窗口",canteen:"三楼风味餐厅",price:15,kcal:480,protein:38,spicy:0,type:"轻食",tags:["减脂","高蛋白","清淡"],wait:5,meals:["lunch","dinner"],desc:"减脂主力，蛋白 38g、热量不到 500。"},
+  {id:"r06",name:"藜麦蔬菜沙拉碗",stall:"轻食窗口",canteen:"三楼风味餐厅",price:13,kcal:320,protein:14,spicy:0,type:"轻食",tags:["减脂","清淡","高纤维"],wait:4,meals:["lunch","dinner"],desc:"热量最低的一档，但不太扛饿。"},
+  {id:"r07",name:"卤肉饭",stall:"台式卤肉饭",canteen:"三楼风味餐厅",price:14,kcal:760,protein:25,spicy:0,type:"饭",tags:["咸香","油大","碳水"],wait:6,meals:["lunch","dinner"],desc:"香是真香，油也是真油。"},
+  {id:"r08",name:"宫保鸡丁饭",stall:"盖浇饭档",canteen:"二食堂",price:13,kcal:700,protein:27,spicy:2,type:"饭",tags:["辣","咸香","下饭"],wait:6,meals:["lunch","dinner"],desc:"甜辣口，配饭一绝。"},
+
+  {id:"s01",name:"麻辣香锅（自选）",stall:"麻辣香锅",canteen:"三楼风味餐厅",price:18,kcal:820,protein:30,spicy:3,type:"饭",tags:["辣","重口","聚餐"],wait:12,meals:["lunch","dinner"],desc:"能自己配菜，辣度可调微辣。"},
+  {id:"s02",name:"麻辣烫（小份）",stall:"麻辣烫",canteen:"二楼档口",price:16,kcal:560,protein:24,spicy:2,type:"汤粥",tags:["辣","汤","自选"],wait:10,meals:["lunch","dinner","latenight"],desc:"多拿菜少拿丸子，热量能压到 500 以内。"},
+  {id:"s03",name:"砂锅米线",stall:"砂锅档",canteen:"一食堂",price:12,kcal:540,protein:19,spicy:2,type:"汤粥",tags:["辣","汤","热乎"],wait:9,meals:["lunch","dinner","latenight"],desc:"冬天最治愈的一锅，中午也开。"},
+  {id:"s04",name:"菌汤砂锅",stall:"砂锅档",canteen:"一食堂",price:13,kcal:430,protein:18,spicy:0,type:"汤粥",tags:["清淡","养胃","汤"],wait:9,meals:["lunch","dinner"],desc:"不辣、汤鲜，胃不舒服也能吃。"},
+  {id:"s05",name:"酸汤水饺",stall:"饺子档",canteen:"二食堂",price:12,kcal:590,protein:22,spicy:2,type:"汤粥",tags:["酸辣","汤","面食"],wait:7,meals:["lunch","dinner"],desc:"酸汤里加醋，冬天一碗冒汗。"},
+  {id:"s06",name:"手工水饺（20 只）",stall:"饺子档",canteen:"二食堂",price:14,kcal:660,protein:25,spicy:0,type:"面食",tags:["家常","扛饿"],wait:8,meals:["lunch","dinner"],desc:"馅足，蘸醋加蒜。"},
+  {id:"s07",name:"部队锅（两人份）",stall:"韩式小锅",canteen:"三楼风味餐厅",price:17,kcal:880,protein:32,spicy:2,type:"饭",tags:["辣","聚餐","重口"],wait:11,meals:["dinner"],desc:"约饭选项，一个人吃会撑。"},
+
+  {id:"h01",name:"手抓羊肉饭",stall:"清真餐厅",canteen:"清真窗口",price:16,kcal:720,protein:35,spicy:1,type:"饭",tags:["高蛋白","咸香","扛饿"],wait:8,meals:["lunch","dinner"],desc:"羊肉香而不膻，蛋白质顶格。"},
+  {id:"h02",name:"大盘鸡拌面",stall:"清真餐厅",canteen:"清真窗口",price:18,kcal:860,protein:38,spicy:2,type:"面",tags:["辣","高蛋白","聚餐"],wait:13,meals:["dinner"],desc:"两个人分刚好，一个人吃会过量。"},
+  {id:"h03",name:"西红柿牛肉汤面",stall:"清真餐厅",canteen:"清真窗口",price:13,kcal:570,protein:27,spicy:0,type:"面",tags:["清淡","高蛋白","汤"],wait:7,meals:["lunch","dinner"],desc:"清汤款，不辣且蛋白足。"},
+
+  {id:"x01",name:"凉皮 + 肉夹馍",stall:"凉皮凉面",canteen:"一食堂",price:13,kcal:700,protein:22,spicy:2,type:"小吃",tags:["酸辣","面食","扛饿"],wait:4,meals:["lunch","dinner"],desc:"西安人的标准组合。"},
+  {id:"x02",name:"炸串（5 串）",stall:"炸串档",canteen:"夜宵档",price:10,kcal:480,protein:12,spicy:2,type:"小吃",tags:["辣","油大","夜宵"],wait:6,meals:["latenight"],desc:"解馋可以，别当正餐。"},
+  {id:"x03",name:"烤冷面",stall:"夜市铁板",canteen:"夜宵档",price:8,kcal:430,protein:13,spicy:1,type:"小吃",tags:["咸香","夜宵","快餐"],wait:5,meals:["latenight"],desc:"加蛋加肠，甜辣酱。"},
+  {id:"x04",name:"关东煮（4 串）",stall:"便利店",canteen:"夜宵档",price:9,kcal:260,protein:15,spicy:0,type:"小吃",tags:["清淡","低卡","夜宵"],wait:2,meals:["latenight"],desc:"夜里想吃又不想负担重。"},
+  {id:"x05",name:"鸡腿堡 + 可乐",stall:"校园汉堡",canteen:"二楼档口",price:15,kcal:780,protein:26,spicy:0,type:"小吃",tags:["快餐","油大","碳水"],wait:6,meals:["lunch","dinner","latenight"],desc:"赶时间时的下限选择。"},
+  {id:"x06",name:"茶叶蛋 + 玉米",stall:"一号粥铺",canteen:"一食堂",price:4,kcal:190,protein:11,spicy:0,type:"小吃",tags:["清淡","低卡","便宜"],wait:1,meals:["breakfast","latenight"],desc:"最便宜的蛋白质来源。"},
+  {id:"x07",name:"酸奶水果杯",stall:"轻食窗口",canteen:"三楼风味餐厅",price:10,kcal:240,protein:9,spicy:0,type:"轻食",tags:["清爽","低卡","甜"],wait:2,meals:["lunch","dinner"],desc:"饭后想甜又怕胖的折中。"},
+
+  {id:"r09",name:"咖喱土豆牛腩饭",stall:"教工餐厅",canteen:"教工餐厅",price:16,kcal:740,protein:30,spicy:0,type:"饭",tags:["咸香","高蛋白"],wait:5,meals:["lunch"],desc:"分量比学生档更足，价格略高。"},
+  {id:"r10",name:"杂粮饭 + 双拼小炒",stall:"轻食窗口",canteen:"三楼风味餐厅",price:14,kcal:520,protein:26,spicy:1,type:"饭",tags:["减脂","家常","高纤维"],wait:5,meals:["lunch","dinner"],desc:"粗粮打底，油量比大锅菜少一半。"},
+  {id:"r11",name:"鸡蛋羹 + 米饭 + 青菜",stall:"一号粥铺",canteen:"一食堂",price:8,kcal:380,protein:18,spicy:0,type:"饭",tags:["清淡","养胃","低卡","便宜"],wait:3,meals:["lunch","dinner"],desc:"肠胃不适时的温柔方案。"},
+  {id:"r12",name:"番茄龙利鱼饭",stall:"轻食窗口",canteen:"三楼风味餐厅",price:16,kcal:540,protein:36,spicy:0,type:"饭",tags:["减脂","高蛋白","不辣"],wait:6,meals:["lunch","dinner"],desc:"低脂高蛋白，鱼刺少。"},
+  {id:"r13",name:"香菇滑鸡饭",stall:"盖浇饭档",canteen:"二食堂",price:13,kcal:660,protein:29,spicy:0,type:"饭",tags:["家常","高蛋白"],wait:6,meals:["lunch","dinner"],desc:"不辣、鸡味重，配饭很稳。"},
+  {id:"r14",name:"土豆烧牛肉",stall:"大锅菜",canteen:"一食堂",price:13,kcal:700,protein:28,spicy:1,type:"饭",tags:["家常","扛饿"],wait:4,meals:["lunch","dinner"],desc:"大锅菜里的硬菜。"},
+  {id:"r15",name:"素炒三丝 + 米饭",stall:"大锅菜",canteen:"一食堂",price:6,kcal:420,protein:11,spicy:0,type:"饭",tags:["清淡","便宜","低卡","素食"],wait:3,meals:["lunch","dinner"],desc:"预算最紧的时候。"},
+  {id:"s08",name:"番茄鸡蛋疙瘩汤",stall:"关中面馆",canteen:"一食堂",price:8,kcal:390,protein:15,spicy:0,type:"汤粥",tags:["清淡","养胃","便宜"],wait:5,meals:["lunch","dinner","latenight"],desc:"热汤下肚，胃立刻舒服。"},
+  {id:"s09",name:"酸菜鱼米线",stall:"云南米线",canteen:"二楼档口",price:15,kcal:600,protein:30,spicy:2,type:"面",tags:["酸辣","高蛋白","汤"],wait:9,meals:["lunch","dinner"],desc:"酸辣带劲，鱼片给得不吝啬。"},
+  {id:"n11",name:"炸酱面",stall:"关中面馆",canteen:"一食堂",price:9,kcal:620,protein:19,spicy:1,type:"面",tags:["咸香","碳水","面食"],wait:5,meals:["lunch","dinner"],desc:"酱香浓，记得要碗面汤。"},
+  {id:"n12",name:"冬阴功汤面",stall:"东南亚档",canteen:"三楼风味餐厅",price:14,kcal:530,protein:21,spicy:2,type:"面",tags:["酸辣","汤","尝鲜"],wait:8,meals:["lunch","dinner"],desc:"想换口味时的异国选项。"}
+];
+
+/* ============================================================
+ * 2. 偏好存储
+ * ============================================================ */
+const LS_KEY = "campus_food_profile_v1";
+const LS_HIS = "campus_food_history_v1";
+
+const DEFAULT_PROFILE = {
+  budget: 15, spicy: 1, goal: "none", avoid: [],
+  weights: { taste:.30, budget:.20, nutrition:.25, queue:.10, novel:.15 },
+  likeTags: {}, dislikeIds: {}, likes: 0
+};
+
+function loadProfile(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw) return Object.assign({}, DEFAULT_PROFILE, JSON.parse(raw));
+  }catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT_PROFILE));
+}
+function saveProfile(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(profile)); }catch(e){} }
+function loadHistory(){
+  try{ return JSON.parse(localStorage.getItem(LS_HIS) || "[]"); }catch(e){ return []; }
+}
+function saveHistory(h){ try{ localStorage.setItem(LS_HIS, JSON.stringify(h.slice(0,20))); }catch(e){} }
+
+let profile = loadProfile();
+let history = loadHistory();
+
+/* ============================================================
+ * 3. 意图层：把一句人话变成槽位
+ * ============================================================ */
+const CN_NUM = {"一":1,"二":2,"两":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10,"十二":12,"十五":15,"二十":20,"三十":30};
+
+let forcedMeal = null;   // 截图/演示时可锁定时段
+function nowMeal(){
+  if(forcedMeal) return forcedMeal;
+  const h = new Date().getHours();
+  if(h < 10) return "breakfast";
+  if(h < 14) return "lunch";
+  if(h < 20) return "dinner";
+  return "latenight";
+}
+const MEAL_CN = {breakfast:"早餐", lunch:"午餐", dinner:"晚餐", latenight:"夜宵"};
+
+function parseIntent(text){
+  const t = (text || "").replace(/\s+/g, "");
+  const it = {
+    raw: text || "", budget:null, spicy:null, goal:null, type:null,
+    avoid:[], meal:null, variety:false, slots:[]
+  };
+
+  // 预算：阿拉伯数字或中文数字 + 块/元
+  let m = t.match(/(\d{1,2}(?:\.\d)?)\s*(?:块|元|块钱|rmb)/i);
+  if(m) it.budget = parseFloat(m[1]);
+  if(it.budget === null){
+    m = t.match(/([一二两三四五六七八九十]{1,2})\s*(?:块|元)/);
+    if(m && CN_NUM[m[1]]) it.budget = CN_NUM[m[1]];
+  }
+  if(it.budget === null && /(便宜|省钱|吃土|没钱|实惠)/.test(t)) it.budget = 8;
+
+  // 辣度
+  if(/(不辣|不要辣|别辣|别太辣|不吃辣|微辣|少辣|清淡|素淡|忌辣)/.test(t)){
+    it.spicy = /(微辣|少辣|一点点辣)/.test(t) ? 1 : 0;
+  } else if(/(变态辣|特辣|超级辣|越辣越好)/.test(t)){
+    it.spicy = 3;
+  } else if(/(中辣|辣一点|来点辣|吃点辣|辣的|重口)/.test(t)){
+    it.spicy = 2;
+  }
+
+  // 目标
+  if(/(减脂|减肥|掉秤|控卡|低卡|热量|瘦)/.test(t)) it.goal = "cut";
+  else if(/(增肌|长肌肉|健身|高蛋白|蛋白|练)/.test(t)) it.goal = "bulk";
+  else if(/(养胃|胃不|肠胃|不舒服|上火)/.test(t)) it.goal = "gentle";
+  else if(/(吃饱|管饱|抗饿|扛饿|饿|来点硬菜)/.test(t)) it.goal = "full";
+
+  // 主食形态
+  if(/(面|粉|米线|拉面|拌面)/.test(t)) it.type = "面";
+  else if(/(饭|盖饭|套餐|米)/.test(t)) it.type = "饭";
+  else if(/(汤|粥|砂锅)/.test(t)) it.type = "汤粥";
+  else if(/(饺|包子|饼|馍)/.test(t)) it.type = "面食";
+  else if(/(沙拉|轻食|减脂餐)/.test(t)) it.type = "轻食";
+
+  // 忌口
+  const AVOID_WORDS = ["香菜","葱","蒜","牛肉","羊肉","猪肉","内脏","海鲜","鸡蛋","辣"];
+  AVOID_WORDS.forEach(w => { if(t.includes("不吃"+w) || t.includes("别放"+w)) it.avoid.push(w); });
+
+  // 时段
+  if(/(早饭|早餐|早上)/.test(t)) it.meal = "breakfast";
+  else if(/(午饭|午餐|中午|中午饭)/.test(t)) it.meal = "lunch";
+  else if(/(晚饭|晚餐|晚上)/.test(t)) it.meal = "dinner";
+  else if(/(夜宵|宵夜|半夜)/.test(t)) it.meal = "latenight";
+
+  // 想要点变化
+  it.variety = /(换|别重复|不重复|没吃过的|新鲜|换换)/.test(t);
+  return it;
+}
+
+function intentSlots(it){
+  const s = [];
+  if(it.budget !== null) s.push({k:"预算", v:"≤ "+it.budget+" 元"});
+  if(it.spicy !== null) s.push({k:"辣度", v:["不辣","微辣","中辣","特辣"][it.spicy]});
+  if(it.goal) s.push({k:"目标", v:{cut:"减脂",bulk:"增肌",gentle:"养胃",full:"吃饱"}[it.goal]});
+  if(it.type) s.push({k:"想吃", v:it.type});
+  if(it.meal) s.push({k:"时段", v:MEAL_CN[it.meal]});
+  if(it.avoid.length) s.push({k:"忌口", v:it.avoid.join("、")});
+  if(it.variety) s.push({k:"偏好", v:"换换口味"});
+  return s;
+}
+
+/* ============================================================
+ * 4. 推荐层：五维打分 + 加权求和
+ * ============================================================ */
+const clamp = (x,a,b) => Math.max(a, Math.min(b, x));
+
+function scoreDish(d, it, p, opts){
+  opts = opts || {};
+  const meal = it.meal || nowMeal();
+  if(!d.meals.includes(meal)) return null;               // 时段过滤（硬约束）
+
+  // 忌口硬过滤
+  const hitAvoid = it.avoid.some(w => d.name.includes(w) || d.tags.join("").includes(w));
+  if(hitAvoid) return null;
+
+  const parts = {};
+
+  // ① 口味：辣度距离 + 主食形态 + 反馈学习
+  let taste = 0.72;
+  const spicyPref = (it.spicy !== null) ? it.spicy : p.spicy;
+  taste -= 0.22 * Math.abs(d.spicy - spicyPref);
+  if(it.type && d.type === it.type) taste += 0.20;
+  if(it.type && d.type !== it.type) taste -= 0.06;
+  // 用户曾点"喜欢"的口味标签加权
+  d.tags.forEach(tag => { if(p.likeTags[tag]) taste += 0.03 * p.likeTags[tag]; });
+  if(p.dislikeIds[d.id]) taste -= 0.25 * p.dislikeIds[d.id];
+  if(it.variety && !isRecent(d.id, 6)) taste += 0.05;
+  parts.taste = clamp(taste, 0, 1);
+
+  // ② 预算：超支惩罚 > 结余奖励
+  const B = (it.budget !== null) ? it.budget : p.budget;
+  if(d.price <= B){
+    parts.budget = 1 - 0.18 * (B - d.price) / Math.max(B, 1); // 略偏好把钱花在刀刃上
+  }else{
+    parts.budget = clamp(1 - (d.price - B) / 4, 0, 0.95);      // 每超 4 元掉到 0
+  }
+
+  // ③ 营养目标
+  const goal = it.goal || p.goal;
+  const density = d.protein * 100 / d.kcal;          // 每 100 千卡能拿到多少克蛋白
+  if(goal === "cut"){
+    const kcalS = d.kcal <= 450 ? 1 : d.kcal <= 550 ? 0.78 : d.kcal <= 650 ? 0.45 : 0.18;
+    const densS = clamp((density - 2.2) / 5.5, 0, 1);
+    let s = 0.42 * kcalS + 0.58 * densS;
+    if(d.tags.includes("减脂")) s += 0.08;
+    if(d.tags.includes("油大") || d.tags.includes("重口")) s -= 0.12;
+    parts.nutrition = clamp(s, 0, 1);
+  }else if(goal === "bulk"){
+    let s = 0;
+    s += d.protein >= 32 ? 0.6 : d.protein >= 26 ? 0.46 : d.protein >= 20 ? 0.3 : 0.15;
+    s += d.kcal >= 600 ? 0.4 : d.kcal >= 500 ? 0.26 : 0.12;
+    parts.nutrition = clamp(s, 0, 1);
+  }else if(goal === "gentle"){
+    let s = 0.35;
+    if(d.spicy <= 1) s += 0.25;
+    if(d.tags.includes("养胃") || d.tags.includes("清淡")) s += 0.25;
+    if(d.type === "汤粥") s += 0.15;
+    if(d.tags.includes("油大") || d.tags.includes("重口")) s -= 0.3;
+    parts.nutrition = clamp(s, 0, 1);
+  }else if(goal === "full"){
+    let s = d.kcal >= 700 ? 0.62 : d.kcal >= 600 ? 0.5 : d.kcal >= 480 ? 0.34 : 0.18;
+    if(d.tags.includes("扛饿") || d.tags.includes("碳水")) s += 0.3;
+    if(d.tags.includes("低卡")) s -= 0.15;
+    parts.nutrition = clamp(s, 0, 1);
+  }else{
+    parts.nutrition = 0.68;                                    // 没有目标时保持中性
+  }
+
+  // ④ 排队时间
+  parts.queue = d.wait <= 3 ? 1 : d.wait <= 5 ? 0.86 : d.wait <= 7 ? 0.68 : d.wait <= 9 ? 0.5 : 0.28;
+
+  // ⑤ 新鲜度：三天内吃过降权
+  const eaten = history.filter(h => h.id === d.id && (Date.now() - h.t) < 3*24*3600*1000).length;
+  parts.novel = eaten ? 0.18 : 1;
+
+  // 加权求和
+  const w = Object.assign({}, p.weights);
+  if(it.variety) { w.novel = Math.min(0.32, w.novel + 0.12); w.taste = Math.max(0.18, w.taste - 0.06); }
+  if(goal === "cut") w.nutrition = Math.min(0.42, w.nutrition + 0.06);
+  const sumW = Object.keys(w).reduce((a,k) => a + w[k], 0);
+  let total = Object.keys(w).reduce((a,k) => a + w[k] * parts[k], 0) / sumW;
+
+  // 目标一致性闸门：明显不符合当前目标的，整体打折而不是直接删除
+  if(goal === "cut" && (d.protein < 20 || d.kcal > 650)) total *= 0.86;
+  if(goal === "bulk" && d.protein < 22) total *= 0.92;
+  if(goal === "gentle" && d.spicy >= 2) total *= 0.88;
+  // 明确说了"想吃面/饭/汤"时，形态不符的要明显降权
+  if(it.type && d.type !== it.type) total *= 0.88;
+
+  return { dish:d, parts, total:clamp(total,0,1), weights:w };
+}
+
+function isRecent(id, n){
+  return history.slice(0, n).some(h => h.id === id);
+}
+
+function recommend(it, p){
+  const scored = DISHES.map(d => scoreDish(d, it, p)).filter(Boolean)
+                       .sort((a,b) => b.total - a.total);
+  // 多样性约束：Top3 内同一主食形态最多 2 个（用户明确点了形态时放宽到 3 个）、同一个窗口最多 1 个
+  const capTypes = it.type ? 3 : 2;
+  const out = [], typeCount = {}, stallCount = {};
+  for(const s of scored){
+    const t = s.dish.type, st = s.dish.stall;
+    if((typeCount[t] || 0) >= capTypes) continue;
+    if((stallCount[st] || 0) >= 1) continue;
+    out.push(s);
+    typeCount[t] = (typeCount[t] || 0) + 1;
+    stallCount[st] = (stallCount[st] || 0) + 1;
+    if(out.length === 3) break;
+  }
+  return out.length ? out : scored.slice(0, 3);
+}
+
+/* ============================================================
+ * 5. 解释层：为什么推荐它
+ * ============================================================ */
+const SPICY_CN = ["不辣","微辣","中辣","特辣"];
+
+function reasons(s, it, p){
+  const d = s.dish, B = (it.budget !== null) ? it.budget : p.budget;
+  const goal = it.goal || p.goal, list = [];
+
+  if(d.price <= B) list.push({i:"¥", t:`${d.price} 元，在你 ${B} 元的预算内`});
+  else list.push({i:"¥", t:`${d.price} 元，比预算多 ${(d.price-B).toFixed(1)} 元，但其他项很合`});
+
+  if(goal === "cut"){
+    list.push({i:"◍", t:`热量 ${d.kcal} kcal、蛋白 ${d.protein} g，减脂期这个组合不容易饿`});
+  }else if(goal === "bulk"){
+    list.push({i:"◍", t:`蛋白 ${d.protein} g、热量 ${d.kcal} kcal，练完补得上`});
+  }else if(goal === "gentle"){
+    list.push({i:"◍", t:`${SPICY_CN[d.spicy]}、${d.type === "汤粥" ? "带汤" : "口味温和"}，对胃负担小`});
+  }else if(goal === "full"){
+    list.push({i:"◍", t:`${d.kcal} kcal、${d.protein} g 蛋白，能扛到下一顿`});
+  }else{
+    list.push({i:"◍", t:`${d.protein} g 蛋白、${d.kcal} kcal，营养不算失衡`});
+  }
+
+  const spicyPref = (it.spicy !== null) ? it.spicy : p.spicy;
+  if(d.spicy === spicyPref || Math.abs(d.spicy - spicyPref) <= 1){
+    list.push({i:"☺", t:`${SPICY_CN[d.spicy]}，和你的口味对得上`});
+  }
+  if(it.type && d.type === it.type) list.push({i:"☰", t:`正好是你今天想吃的${it.type}`});
+  if(d.wait <= 5) list.push({i:"⏱", t:`高峰期大约等 ${d.wait} 分钟，不用排太久`});
+  if(!isRecent(d.id, 3)) list.push({i:"✧", t:`最近三天没吃过，换换口味`});
+
+  return list.slice(0, 3);
+}
+
+/* ============================================================
+ * 6. 视图层
+ * ============================================================ */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+
+let currentIntent = null;
+let currentResults = [];
+let seenPool = new Set();      // 本次会话已展示过的菜，"换一批"不会重复
+
+function toast(msg){
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("on");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("on"), 1600);
+}
+
+function renderSlots(){
+  const it = currentIntent || parseIntent($("#q").value);
+  const slots = intentSlots(it);
+  const box = $("#slots");
+  if(!slots.length){
+    box.innerHTML = `<span class="slot none">还没说要求，我先按你的默认口味来（${profile.budget} 元 · ${SPICY_CN[profile.spicy]}）</span>`;
+    return;
+  }
+  box.innerHTML = slots.map(s => `<span class="slot">${s.k} <b>${s.v}</b></span>`).join("");
+}
+
+function mealLabel(){
+  const m = nowMeal();
+  const map = {breakfast:["早餐","06:30–09:30"],lunch:["午餐","11:00–13:30"],dinner:["晚餐","17:00–19:30"],latenight:["夜宵","21:00–23:30"]};
+  return map[m];
+}
+
+function renderHome(){
+  const m = mealLabel();
+  const cur = nowMeal();
+  const titles = {
+    breakfast:"早上，<em>吃点啥</em>？",
+    lunch:"今天中午，<em>吃点啥</em>？",
+    dinner:"今天晚饭，<em>吃点啥</em>？",
+    latenight:"这个点，<em>还想吃点啥</em>？"
+  };
+  const subs = {
+    breakfast:"十分钟内能带走的那种。",
+    lunch:"说一句人话就行，剩下的交给我。",
+    dinner:"别又吃那家，换个花样。",
+    latenight:"夜宵可以吃，别太过分就行。"
+  };
+  $("#greetTitle").innerHTML = titles[cur];
+  $("#greetSub").textContent = subs[cur];
+  $("#mealTag").textContent = `🕛 ${m[0]}时段 · ${cur==="lunch" ? "人最多的时候" : "窗口还开着"}`;
+  $("#statMeal").innerHTML = `${m[0]}<small>${m[1]}</small>`;
+  const stalls = new Set(DISHES.map(d => d.stall));
+  $("#statStall").textContent = stalls.size;
+  $("#statDish").textContent = DISHES.length;
+  const load = {breakfast:3,lunch:5,dinner:4,latenight:2}[cur];
+  $("#crowdBars").innerHTML = Array.from({length:5}, (_,i) =>
+    `<i style="background:${i < load ? "#e2593a" : "#eee5da"};opacity:${i<load?0.75+0.05*i:1}"></i>`).join("");
+  renderSlots();
+}
+
+function renderResults(){
+  const it = currentIntent, p = profile;
+  const slots = intentSlots(it);
+  $("#resSummary").innerHTML = slots.length
+    ? slots.map(s => `<span class="tag">${s.k} <b>${s.v}</b></span>`).join("")
+    : `<span class="tag">按默认口味 <b>${p.budget} 元 · ${SPICY_CN[p.spicy]}</b></span>`;
+
+  $("#resList").innerHTML = currentResults.map((s, i) => {
+    const d = s.dish, pct = Math.round(s.total * 100);
+    const rs = reasons(s, it, p);
+    return `
+    <div class="card dish" data-id="${d.id}">
+      <div class="inner">
+        <div class="row1">
+          <div>
+            <span class="rank ${i===1?'g2':i===2?'g3':''}">${i===0?'最匹配':'备选 '+(i+1)}</span>
+            <h3>${d.name}</h3>
+            <div class="meta">${d.canteen} · ${d.stall}</div>
+          </div>
+          <div class="match">
+            <div class="num">${pct}<i>%</i></div>
+            <div class="lb">匹配度</div>
+          </div>
+        </div>
+
+        <div class="facts">
+          <div class="fact"><div class="fv">¥${d.price}</div><div class="fk">价格</div></div>
+          <div class="fact"><div class="fv">${d.kcal}</div><div class="fk">千卡</div></div>
+          <div class="fact"><div class="fv">${d.protein}g</div><div class="fk">蛋白</div></div>
+          <div class="fact"><div class="fv">${d.wait}′</div><div class="fk">排队</div></div>
+        </div>
+
+        <div class="why">
+          ${rs.map(r => `<div><span class="i">${r.i}</span><span>${r.t}</span></div>`).join("")}
+        </div>
+
+        <div class="mbar"><i style="width:${pct}%"></i></div>
+        <div class="mbarlb"><span>口味 ${Math.round(s.parts.taste*100)}</span><span>预算 ${Math.round(s.parts.budget*100)}</span><span>营养 ${Math.round(s.parts.nutrition*100)}</span><span>等待 ${Math.round(s.parts.queue*100)}</span></div>
+
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn primary" data-act="pick" data-id="${d.id}" style="padding:9px 0;font-size:12.5px">就它了</button>
+          <button class="btn ghost" data-act="skip" data-id="${d.id}" style="padding:9px 0;font-size:12.5px">不太想吃</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+
+  // 打分细节
+  if(currentResults[0]){
+    const s = currentResults[0];
+    const names = {taste:"口味",budget:"预算",nutrition:"营养",queue:"等待",novel:"新鲜"};
+    $("#scoreDims").innerHTML = Object.keys(s.parts).map(k => {
+      const v = Math.round(s.parts[k]*100);
+      return `<div class="dim"><span>${names[k]}</span><span class="bar"><i style="width:${v}%"></i></span><span class="val">${v}</span></div>`;
+    }).join("");
+    $("#weightNote").textContent =
+      "权重：" + Object.keys(s.weights).map(k => `${names[k]} ${(s.weights[k]*100).toFixed(0)}%`).join(" · ") +
+      `　→ 加权得分 ${Math.round(s.total*100)} 分`;
+  }
+}
+
+function goResult(text, auto){
+  currentIntent = parseIntent(text);
+  if(!currentIntent.meal) currentIntent.meal = nowMeal();
+  seenPool = new Set();
+  currentResults = recommend(currentIntent, profile);
+  $("#explainBox").style.display = "none";
+  renderResults();
+  $("#view-home").classList.remove("active");
+  $("#view-result").classList.add("active");
+  window.scrollTo(0,0);
+}
+
+function backHome(){
+  $("#view-result").classList.remove("active");
+  $("#view-home").classList.add("active");
+  window.scrollTo(0,0);
+}
+
+/* ---------------- 交互绑定 ---------------- */
+$("#btnGo").addEventListener("click", () => {
+  const v = $("#q").value.trim();
+  goResult(v || "", true);
+});
+$("#q").addEventListener("input", () => { currentIntent = null; renderSlots(); });
+$("#q").addEventListener("keydown", e => {
+  if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); $("#btnGo").click(); }
+});
+
+$$("#quickChips .chip").forEach(b => {
+  b.addEventListener("click", () => {
+    $$("#quickChips .chip").forEach(x => x.classList.remove("on"));
+    b.classList.add("on");
+    $("#q").value = b.dataset.q;
+    currentIntent = null;
+    renderSlots();
+    goResult(b.dataset.q);
+  });
+});
+
+$("#btnBack").addEventListener("click", backHome);
+$("#btnAgain").addEventListener("click", () => {
+  currentIntent.variety = true;
+  currentResults.forEach(s => seenPool.add(s.dish.id));
+  const all = DISHES.map(d => scoreDish(d, currentIntent, profile)).filter(Boolean)
+                    .sort((a,b) => b.total - a.total);
+  let next = all.filter(s => !seenPool.has(s.dish.id)).slice(0, 3);
+  if(next.length < 3){ seenPool.clear(); next = all.slice(0, 3); }   // 池子翻完了就重来
+  currentResults = next;
+  renderResults();
+  toast("换了一批，看看合不合口味");
+});
+
+$("#btnWhy").addEventListener("click", () => {
+  const box = $("#explainBox");
+  box.style.display = box.style.display === "none" ? "block" : "none";
+  if(box.style.display === "block") box.scrollIntoView({behavior:"smooth", block:"center"});
+});
+
+document.addEventListener("click", e => {
+  const btn = e.target.closest("[data-act]");
+  if(!btn) return;
+  const id = btn.dataset.id, d = DISHES.find(x => x.id === id);
+  if(btn.dataset.act === "pick"){
+    history.unshift({id, t: Date.now(), name: d.name});
+    saveHistory(history);
+    d.tags.forEach(t => { profile.likeTags[t] = (profile.likeTags[t] || 0) + 1; });
+    profile.likes++;
+    saveProfile();
+    toast(`已记下：${d.name}，三天内不再推它`);
+  }else{
+    profile.dislikeIds[id] = (profile.dislikeIds[id] || 0) + 1;
+    saveProfile();
+    const card = btn.closest(".dish");
+    card.style.transition = ".28s";
+    card.style.opacity = "0.35";
+    card.style.transform = "translateX(12px)";
+    setTimeout(() => {
+      currentResults = currentResults.filter(s => s.dish.id !== id);
+      if(currentResults.length) renderResults();
+      else { $("#btnAgain").click(); }
+    }, 260);
+  }
+});
+
+/* ---------------- 设置抽屉 ---------------- */
+function openDrawer(){
+  $("#budgetRange").value = profile.budget;
+  $("#budgetVal").textContent = profile.budget + " 元";
+  $$("#segSpicy button").forEach(b => b.classList.toggle("on", +b.dataset.v === profile.spicy));
+  $$("#segGoal button").forEach(b => b.classList.toggle("on", b.dataset.v === profile.goal));
+  $$("#segAvoid button").forEach(b => b.classList.toggle("on", profile.avoid.includes(b.dataset.v)));
+  $("#mask").classList.add("on");
+  $("#drawer").classList.add("on");
+}
+function closeDrawer(){
+  $("#mask").classList.remove("on");
+  $("#drawer").classList.remove("on");
+}
+$("#btnProfile").addEventListener("click", openDrawer);
+$("#btnClose").addEventListener("click", closeDrawer);
+$("#mask").addEventListener("click", closeDrawer);
+$("#budgetRange").addEventListener("input", e => {
+  profile.budget = +e.target.value;
+  $("#budgetVal").textContent = profile.budget + " 元";
+  saveProfile(); renderSlots();
+});
+$("#segSpicy").addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  profile.spicy = +b.dataset.v;
+  $$("#segSpicy button").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); saveProfile(); renderSlots();
+});
+$("#segGoal").addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  profile.goal = b.dataset.v;
+  $$("#segGoal button").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); saveProfile(); renderSlots();
+});
+$("#segAvoid").addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  const v = b.dataset.v;
+  const i = profile.avoid.indexOf(v);
+  if(i >= 0) profile.avoid.splice(i,1); else profile.avoid.push(v);
+  b.classList.toggle("on"); saveProfile(); renderSlots();
+});
+
+/* ---------------- 演示/截图状态 ----------------
+ * 用法：prototype.html?demo=result_lunch
+ *   demo 取值：home / result / result2 / explain / profile
+ *   下划线后为锁定时段：breakfast / lunch / dinner / latenight（默认 lunch）
+ */
+(function demo(){
+  const qs = new URLSearchParams(location.search);
+  const raw = qs.get("demo");
+  if(!raw) return;
+  const seg = raw.split("_");
+  const dm = seg[0];
+  forcedMeal = seg[1] || "lunch";
+
+  if(dm === "profile"){ renderHome(); openDrawer(); return; }
+  if(dm === "why"){
+    $("#q").value = "15块以内，别太辣，最近在减脂";
+    goResult("15块以内，别太辣，最近在减脂");
+    currentResults = currentResults.slice(0, 1);   // 只留第一名，让打分面板出现在首屏
+    renderResults();
+    document.querySelector("#view-result .reshead h2").textContent = "第一名凭什么排第一";
+    document.querySelector("#view-result .reshead p").textContent = "把 5 个维度拆开给你看";
+    $("#explainBox").style.display = "block";
+    return;
+  }
+  if(dm === "result" || dm === "result2" || dm === "explain"){
+    const text = (dm === "result2") ? "10块钱吃饱就行，多来点肉" : "15块以内，别太辣，最近在减脂";
+    $("#q").value = text;
+    goResult(text);
+    if(dm === "explain"){
+      $("#explainBox").style.display = "block";
+    }
+  }
+})();
+
+renderHome();
+</script>
+</body>
+</html>
+
